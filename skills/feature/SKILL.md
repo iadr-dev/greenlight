@@ -42,6 +42,13 @@ Arguments: `$ARGUMENTS`
 "${CLAUDE_PLUGIN_ROOT}/tools/bdd/bdd" state init FEAT-n --title "<short title>" --autonomy LEVEL
 ```
 
+When the product has a feature map (`.bdd/product.md`), `next-id` prints the first map feature that has no folder yet,
+in the map's build order, with its name (`FEAT-003  Orders`); use that id and name, because the design inventory
+names each screen's feature by the map's id. When every map feature is started, it prints the plain next id and says
+so on stderr. To start a particular map feature, pass its id to `state init` (`state init FEAT-003 --title "Orders"`).
+An id the map does not list is created with a warning: the map is read-only once the design is approved, so add the
+feature with `/greenlight:change design` first. A map with problems is ignored with a warning; ids are then plain.
+
 The feature directory is `.bdd/features/FEAT-n-slug/`. Write the person's request word for word into the task you
 give the first agent.
 
