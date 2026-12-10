@@ -258,7 +258,7 @@ sh "<plugin folder>/tools/bdd/bdd" status
 ```
 
 Every `bdd ...` line in these docs means that command. Feature ids are zero-padded, `FEAT-001`;
-`bdd state next-id` prints the next free one (with a feature map, the next map feature not started yet, and its name).
+`bdd state next-id` prints the next free one (with a feature map, the next map feature not started yet, and its name; `--outside-map` gives an id for work the map does not list).
 
 ### Plugins greenlight can use
 
