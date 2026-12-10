@@ -11,8 +11,10 @@ import re
 import unicodedata
 from pathlib import Path
 
-from . import enforcement, store
+from . import enforcement, productmap, store
+from .config import BDD_DIR
 from .errors import UsageError
+from .issues import HIDDEN_CELL, safe_cell
 
 STATE_FILE = "state.json"
 PHASES = ("discover", "specify", "test-design", "examples", "system-map", "refine", "bind",
@@ -59,12 +61,69 @@ def observe_hooks(root: Path, feature_dir: Path) -> bool:
     return bool(load(feature_dir).get("hooks_seen"))
 
 
+def used_numbers(root: Path) -> list[int]:
+    base = store.features_dir(root)
+    return [int(m.group(1)) for p in base.iterdir() if (m := re.match(r"FEAT-(\d+)(?:-|$)", p.name))] if base.is_dir() else []
+
+
 def next_id(root: Path) -> str:
     """The next free feature id: one more than the highest in use, at least FEAT-001 (FEAT-000 is the sample)."""
-    base = store.features_dir(root)
-    used = [int(m.group(1)) for p in base.iterdir() if (m := re.match(r"FEAT-(\d+)(?:-|$)", p.name))] if base.is_dir() else []
-    number = max([0, *used]) + 1
-    return f"FEAT-{number:03d}"
+    return f"FEAT-{max([0, *used_numbers(root)]) + 1:03d}"
+
+
+def mapped_features(root: Path) -> tuple[list[productmap.Feature], str]:
+    """The features of ``.bdd/product.md`` in build order, and a note when the map is there but cannot be used.
+
+    A map that has problems is ignored as a whole (``bdd gallery --check`` reports them) and never raises: starting a
+    feature must not fail on a file the person has not finished."""
+    path = root / BDD_DIR / productmap.FILE
+    if not path.is_file():
+        return [], ""
+    try:
+        features, issues = productmap.read(path)
+    except (OSError, UnicodeError):
+        return [], f"the feature map is ignored: .bdd/{productmap.FILE} cannot be read"
+    if issues:
+        codes = ", ".join(sorted({issue.code for issue in issues}))
+        return [], (f"the feature map is ignored: .bdd/{productmap.FILE} has problems ({codes}); "
+                    "`bdd gallery --check` lists them")
+    return sorted(features, key=lambda f: (int(f.order), f.id)), ""
+
+
+def number_of(feature_id: str) -> int:
+    return int(feature_id.rpartition("-")[2])
+
+
+def next_feature(root: Path, outside_map: bool = False) -> tuple[str, str, str]:
+    """(id, the map's name for it or '', a note for the person): the first map feature with no folder yet, in build order;
+    without a usable map, or when every map feature is started, the plain next id. ``outside_map`` asks for an id above
+    every folder and every map feature, for work the map does not list (an adoption)."""
+    features, note = mapped_features(root)
+    used = set(used_numbers(root))
+    if outside_map:
+        return f"FEAT-{max([0, *used, *(number_of(f.id) for f in features)]) + 1:03d}", "", note
+    for feature in features:
+        if number_of(feature.id) not in used:
+            name = safe_cell(feature.name)
+            return feature.id, "" if name == HIDDEN_CELL else name, note
+    if features:
+        note = "every feature of the map is started; this id is not in the map"
+    return next_id(root), "", note
+
+
+def map_warning(root: Path, feature_id: str, title: str) -> str:
+    """What to tell the person who starts ``feature_id`` as ``title`` while a feature map exists ('' when nothing is amiss)."""
+    features, note = mapped_features(root)
+    if not features:
+        return note
+    mapped = next((f for f in features if number_of(f.id) == number_of(feature_id)), None)
+    if mapped is None:
+        return (f"{feature_id} is not in the feature map (.bdd/{productmap.FILE}); its design rows will not find it. The map is "
+                "read-only once the design is approved: add the feature with `/greenlight:change design` first")
+    if mapped.name.casefold() != title.strip().casefold():
+        name = safe_cell(mapped.name)
+        return f"the feature map calls {mapped.id} '{name}'" if name != HIDDEN_CELL else f"the feature map gives {mapped.id} another name"
+    return ""
 
 
 def create(root: Path, feature_id: str, title: str, autonomy: str, kind: str = "feature") -> Path:

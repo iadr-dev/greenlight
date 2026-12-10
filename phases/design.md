@@ -68,7 +68,8 @@ Recording is the orchestrator's job. The agents write their files and report; th
    the one `bdd gallery` builds from the design now; relay the refusal and fix its cause.
 9. **After the approval.** `bdd status` prints `design: approved, locked`. The design folder, the feature map and the
    architecture are now read-only for every agent and the orchestrator. Build the features in the map's order with
-   `/greenlight:feature`, each with its id from the map (`bdd state init FEAT-001 --title "<name>"`); each feature's
+   `/greenlight:feature`, each with its id from the map (`bdd state next-id` prints the first map feature not started yet, with its name;
+   `bdd state init FEAT-001 --title "<name>"` starts a particular one, and warns about an id the map does not list); each feature's
    discover gate waits for the approved design. The ui-engineer builds each screen from its inventory rows.
 10. **A rejection or a later change.** A rejection names what should change: go back to the step that owns it. A
     change after the approval goes through `/greenlight:change`, which runs `bdd change --reopen design --reason

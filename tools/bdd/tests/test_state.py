@@ -1,6 +1,9 @@
+import contextlib
+import io
 import unittest
+from unittest import mock
 
-from bddlib import enforcement, state, store
+from bddlib import enforcement, state, statecmd, store
 from bddlib.errors import UsageError
 
 from tests.helpers import ProjectCase
@@ -116,6 +119,113 @@ class NextIdTest(ProjectCase):
         (store.features_dir(self.root) / "notes").mkdir()
         (store.features_dir(self.root) / "FEAT-0042-odd").mkdir()
         self.assertEqual(state.next_id(self.root), "FEAT-043")
+
+
+MAP = """# Product map
+
+| ID | Feature | Description | Depends on | Order |
+|---|---|---|---|---|
+| FEAT-001 | Sign in | A shopper signs in. | - | 1 |
+| FEAT-002 | Orders | A shopper orders. | FEAT-001 | 2 |
+| FEAT-003 | Refunds | A shopper is refunded. | FEAT-002 | 3 |
+"""
+
+
+class NextIdFromMapTest(ProjectCase):
+    def run_state(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(statecmd, "project_root", return_value=self.root), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = statecmd.run_state(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def start(self, feature_id, title):
+        return self.run_state("init", feature_id, "--title", title)
+
+    def test_the_first_map_feature_without_a_folder_comes_next_in_build_order(self):
+        self.write(".bdd/product.md", MAP)
+        self.assertEqual(state.next_feature(self.root), ("FEAT-001", "Sign in", ""))
+        self.start("FEAT-002", "Orders")
+        self.assertEqual(state.next_feature(self.root)[:2], ("FEAT-001", "Sign in"))
+        self.start("FEAT-001", "Sign in")
+        self.assertEqual(state.next_feature(self.root)[:2], ("FEAT-003", "Refunds"))
+
+    def test_build_order_decides_not_the_row_order_or_the_id(self):
+        self.write(".bdd/product.md", MAP.replace("| - | 1 |", "| - | 9 |")
+                   .replace("| FEAT-001 | 2 |", "| - | 2 |").replace("| FEAT-002 | 3 |", "| - | 3 |"))
+        self.assertEqual(state.next_feature(self.root)[0], "FEAT-002")
+
+    def test_the_command_prints_the_id_and_the_name_and_nothing_on_stderr(self):
+        self.write(".bdd/product.md", MAP)
+        self.assertEqual(self.run_state("next-id"), (0, "FEAT-001  Sign in\n", ""))
+
+    def test_when_every_map_feature_is_started_the_next_id_follows_the_highest_with_a_note(self):
+        self.write(".bdd/product.md", MAP)
+        for feature_id, title in (("FEAT-001", "Sign in"), ("FEAT-002", "Orders"), ("FEAT-003", "Refunds")):
+            self.start(feature_id, title)
+        code, out, err = self.run_state("next-id")
+        self.assertEqual((code, out), (0, "FEAT-008\n"))                      # FEAT-007 is the fixture feature
+        self.assertIn("every feature of the map is started", err)
+
+    def test_without_a_map_nothing_changes(self):
+        self.assertEqual(state.next_feature(self.root), ("FEAT-008", "", ""))
+        self.assertEqual(self.run_state("next-id"), (0, "FEAT-008\n", ""))
+        self.assertEqual(self.start("FEAT-020", "Anything")[2], "")
+
+    def test_a_malformed_map_is_ignored_with_a_warning_and_never_an_error(self):
+        broken = ("| ID | Feature |\n|---|---|\n| X1 | Oops |\n", "no table at all\n",
+                  MAP.replace("| FEAT-002 | Orders |", "| FEAT-001 | Orders |"), MAP.replace("| 3 |", "| later |"))
+        for text in broken:
+            with self.subTest(text=text[:30]):
+                self.write(".bdd/product.md", text)
+                code, out, err = self.run_state("next-id")
+                self.assertEqual((code, out), (0, "FEAT-008\n"))
+                self.assertIn("the feature map is ignored", err)
+        self.assertEqual(self.start("FEAT-050", "X")[0], 0)
+
+    def test_a_map_that_cannot_be_read_is_ignored_too(self):
+        (self.root / ".bdd" / "product.md").write_bytes(bytes([255, 254, 0, 128]))
+        code, out, err = self.run_state("next-id")
+        self.assertEqual((code, out), (0, "FEAT-008\n"))
+        self.assertIn("the feature map is ignored", err)
+
+    def test_a_name_that_is_not_plain_text_is_not_echoed(self):
+        self.write(".bdd/product.md", MAP.replace("Sign in", 'Sign "in" now'))
+        self.assertEqual(self.run_state("next-id"), (0, "FEAT-001\n", ""))
+
+    def test_an_id_outside_the_map_is_created_with_a_warning(self):
+        self.write(".bdd/product.md", MAP)
+        code, out, err = self.start("FEAT-009", "Extra")
+        self.assertEqual(code, 0)
+        self.assertTrue((store.features_dir(self.root) / "FEAT-009-extra").is_dir())
+        self.assertIn("FEAT-009 is not in the feature map", err)
+        self.assertIn("/greenlight:change design", err)
+
+    def test_a_map_id_with_another_title_prints_the_maps_name_and_a_matching_title_is_quiet(self):
+        self.write(".bdd/product.md", MAP)
+        self.assertIn("calls FEAT-002 'Orders'", self.start("FEAT-002", "Checkout")[2])
+        self.assertEqual(self.start("FEAT-001", "sign IN")[2], "")
+
+    def test_outside_map_gives_an_id_no_map_feature_uses(self):
+        self.write(".bdd/product.md", MAP)
+        self.assertEqual(self.run_state("next-id", "--outside-map"), (0, "FEAT-008\n", ""))
+        self.write(".bdd/product.md", MAP.replace("FEAT-003", "FEAT-012"))
+        self.assertEqual(self.run_state("next-id", "--outside-map")[1], "FEAT-013\n")
+
+    def test_the_same_number_written_two_ways_is_one_id_and_an_odd_digit_is_no_order(self):
+        for text in (MAP.replace("| FEAT-003 |", "| FEAT-2 |"), MAP.replace("| 3 |", "| " + chr(178) + " |")):
+            self.write(".bdd/product.md", text)
+            code, out, err = self.run_state("next-id")
+            self.assertEqual((code, out), (0, "FEAT-008\n"))
+            self.assertIn("the feature map is ignored", err)
+
+    def test_a_name_that_is_not_plain_text_is_not_quoted_in_the_title_warning(self):
+        self.write(".bdd/product.md", MAP.replace("Sign in", 'Sign "in"'))
+        self.assertIn("gives FEAT-001 another name", self.start("FEAT-001", "Entry")[2])
+
+    def test_an_adoption_is_not_checked_against_the_map(self):
+        self.write(".bdd/product.md", MAP)
+        self.assertEqual(self.run_state("init", "FEAT-030", "--title", "Legacy", "--adopt")[2], "")
 
 
 if __name__ == "__main__":

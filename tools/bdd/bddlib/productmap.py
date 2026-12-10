@@ -107,13 +107,14 @@ def read(path: Path) -> tuple[list[Feature], list[Issue]]:
                                     () if cell("depends").casefold() in NONE else ids_in(cell("depends")), cell("order"), line))
     if not features:
         return [], [Issue(shown, 1, ERROR, "PM1", "the product map lists no feature yet (a table with an ID column)")]
-    seen: set[str] = set()
+    seen: set[int] = set()
     for f in features:
         if not FEATURE_ID.fullmatch(f.id):
             issues.append(Issue(shown, f.line, ERROR, "PM2", f"'{safe_cell(f.id)}' is not a feature id (FEAT-<number>)"))
-        elif f.id in seen:
+        elif int(f.id[5:]) in seen:
             issues.append(Issue(shown, f.line, ERROR, "PM2", f"{f.id} is listed twice"))
-        seen.add(f.id)
+        else:
+            seen.add(int(f.id[5:]))
         if not f.name or not f.description:
             issues.append(Issue(shown, f.line, ERROR, "PM3", f"{f.id} needs a name and a one-line description"))
     known = {f.id: f for f in features}
@@ -124,12 +125,12 @@ def read(path: Path) -> tuple[list[Feature], list[Issue]]:
     issues += [Issue(shown, known[fid].line, ERROR, "PM5", f"{fid} depends on itself through {' -> '.join(path_)}")
                for fid, path_ in cycles(known)]
     for f in features:
-        if not f.order.isdigit():
+        if not (f.order.isascii() and f.order.isdigit()):
             issues.append(Issue(shown, f.line, ERROR, "PM6", f"{safe_cell(f.id)} has no build order (a whole number, 1 first)"))
             continue
         for dep in f.depends:
             other = known.get(dep)
-            if other is not None and other.order.isdigit() and int(other.order) >= int(f.order):
+            if other is not None and other.order.isascii() and other.order.isdigit() and int(other.order) >= int(f.order):
                 issues.append(Issue(shown, f.line, ERROR, "PM6", f"{f.id} is built at order {safe_cell(f.order)}, but it depends on "
                                                                  f"{dep}, built at order {other.order}"))
     return features, issues
