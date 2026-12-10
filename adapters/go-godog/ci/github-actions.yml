@@ -39,6 +39,10 @@ jobs:
         run: |
           bdd="$RUNNER_TEMP/greenlight/tools/bdd/bdd"
           "$bdd" lint tests/features
+      - name: The product design is approved (nothing to check when the design stage was never started)
+        run: |
+          bdd="$RUNNER_TEMP/greenlight/tools/bdd/bdd"
+          "$bdd" approve design --check
       - name: Gates for every finished feature
         run: |
           bdd="$RUNNER_TEMP/greenlight/tools/bdd/bdd"

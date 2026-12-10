@@ -37,6 +37,40 @@ may not edit that file, and the project's file, committed, is the best place bec
 
 Commit `.bdd/` (the machine-local `.enforcement/`, `.integrity/` and `.runs/` folders are ignored for you).
 
+If you have only a product spec, run `/greenlight:init --product spec.md` instead. See
+[Start from a product spec](#start-from-a-product-spec) below.
+
+### Your engineering standards
+
+`bdd init` also creates `.bdd/standards.md` (in an existing project: `bdd init --standards`) with greenlight's default
+engineering standards. They are in force at once and need no approval; a placeholder you leave means what the project
+already uses. If you want, edit them to describe your language and toolchain version, style, quality rules and
+deprecation policy; agents cannot. `bdd check` runs your formatter, linter and type checker as
+`[adapters.quality.NAME]` tables in `.bdd/config.toml`. `bdd init` writes one for each tool your project itself
+declares in its dependency files (never one it does not), and says which; edit or delete them there, or add your own (see
+[adapters](adapters.md)). Install each of those tools in the project's environment. A check whose tool is missing
+fails.
+
+### What setup records
+
+Beside the standards, `bdd init` reads your dependency files (package.json, pyproject.toml, requirements*.txt, go.mod,
+pom.xml, build.gradle*, *.csproj, pubspec.yaml, Cargo.toml, Gemfile) and prints one line for each record:
+
+```text
+sources: supabase, stripe          # in .bdd/sources.toml, with each service's official documentation and vendor tools
+frameworks: fastify
+vendor tools: supabase (not installed), stripe (not installed)
+vendor plugins: supabase, stripe   # `bdd helpers` shows which are installed, with the line that adds one
+design: design/DESIGN.md, design/screens/*, design/inventory.md
+quality: tsc                       # the checks written to .bdd/config.toml, run by `bdd check`
+surfaces: api (ts-cucumber-js), web (unverified)
+```
+
+A surface no adapter covers is recorded as unverified and `bdd status` shows it. A package greenlight does not know is
+not guessed. Run `bdd init --refresh` after you add a dependency. It adds the services and frameworks it finds and
+leaves what you wrote alone. It adds quality checks, `[design]` and `[surfaces]` only while the configuration has none
+of them. Add a later check or surface yourself in `.bdd/config.toml`.
+
 ### Running `bdd` yourself
 
 The skills and hooks run `bdd`; you rarely need to. `bdd` is not on your `PATH`, so from a terminal call
@@ -61,13 +95,32 @@ zero-padded, so the first feature is `FEAT-001`.
 2. **specify**: business rules (`R-` lines).
 3. **test design**: which cases the rules need, checked for coverage.
 4. **examples**: Gherkin scenarios in the project vocabulary.
-5. **system map**: where each step lands in your code, plus a small Mermaid diagram (`design.md`).
+5. **system map**: where each step lands in your code, and the technical design in `design.md`. That is the Mermaid
+   views plus fourteen tables, checked by `bdd design FEAT-001`.
 6. **refine and bind**: steps and drivers are written; the scenarios run and must fail for the right reason (red).
-7. **tasks and implement**: the work is split into tasks, and the code is written until the scenarios pass. `bdd route`
-   names, for each task, who writes it and who reviews it.
+7. **tasks and implement**: the code, security and (with screens) UI reviewers review `design.md`. Then the work is
+   split into tasks, each with a `Design:` and a `Risks:` line. `bdd route` names who writes and who reviews each task,
+   what it builds against and its order. After each task `bdd check FEAT-001 --task T-001.1` runs your quality checks,
+   and the code is written until the scenarios pass.
 8. **verify**: an independent auditor checks the evidence and returns a report, which is saved as `report.md`.
 
 For a change of one rule, add `--quick` to take the short path (`phases/quick.md`). The approvals and the red gate stay.
+
+### What happens before the code
+
+In the system-map phase the system-analyst writes the technical design in `design.md`. It holds the Mermaid views and
+fourteen tables (`templates/design.md`). A section that does not apply holds one `n/a` row with its reason. `bdd design FEAT-001`
+reports each gap by section and row, with a code such as `TD1` for a missing section, and prints the design's digest.
+`bdd design FEAT-001 --screens` lists the screen rows of the approved product design that name the feature.
+
+Each call to an outside service needs evidence. The orchestrator records it with
+`bdd docs FEAT-001 --service stripe --source https://docs.stripe.com/api`, or with `--mcp SERVER --query TEXT` or
+`--cli COMMAND`. A page off the official site that `.bdd/sources.toml` names for the service is refused.
+
+Before the tasks, the code-reviewer, the security-reviewer and, when the design shows a screen, the ui-reviewer review
+`design.md` and write `reviews/design-<reviewer>.md` in the feature folder. The tasks gate waits for a PASS from each on
+the design's current digest. A building block whose package no manifest declares is printed with the one line you type
+to add it, for example `! pnpm add libphonenumber-js`. The agents may not install packages.
 
 ## 4. Approve the contract (you, by typing)
 
@@ -151,6 +204,46 @@ for a product owner or a reviewer who will not use a terminal.
 To have CI re-check locks, approvals and traceability, copy your adapter's `ci/github-actions.yml` to
 `.github/workflows/greenlight.yml`; see [CI](ci.md).
 
+## Start from a product spec
+
+If you have a product spec and no code yet, design the whole product once, before any feature:
+
+```text
+/greenlight:init --product spec.md
+```
+
+The spec must be a file inside the project. `bdd init --product` sets `.bdd/` up without an adapter, records `[design]`
+(the `design/` folder) and the stage in `.bdd/design-stage.json`, and copies the starting `.bdd/product.md` and
+`.bdd/architecture.md` from greenlight's templates. Then the stage (`phases/design.md`) runs.
+
+1. The `ux-designer` writes `design/PRODUCT.md` (the users, their jobs and the platforms) and the feature map
+   `.bdd/product.md`, with every feature's id, description, dependencies and build order.
+2. The orchestrator fills the eight sections of `.bdd/architecture.md`. They are the stack per surface, the layers,
+   hosting, sign-in, the data store, the security baseline and threat model, observability, and CI and delivery. A choice only you
+   can make is listed as an open question with a recommendation.
+3. The `ux-designer` writes the screen inventory (`design/inventory.md`, one row per screen) and `design/flows.html`.
+4. The `ui-designer` writes `design/DESIGN.md`, `tokens.json`, `tokens.css` and `screens/*.html`, with every state of
+   every screen.
+5. `bdd gallery --check` checks all of it until it prints `the design checks found nothing` and the design's digest.
+6. The `ui-reviewer` reviews the design and writes `.bdd/design-reviews/design-ui-reviewer.md` with that digest and a
+   verdict. After two rounds that still end in findings, the open items come to you.
+7. `bdd gallery` builds `design/gallery.html`. `bdd approve design --summary` lists what you approve.
+
+Open `design/gallery.html` in any browser. It needs no network and runs no script. It shows each feature with its
+screens, every state, the flows, and each screen at 375 and 1280 px. Then type, alone in the message:
+
+```text
+/greenlight:approve design
+```
+
+Or type `/greenlight:approve design reject <what should change>`. The approval is refused while a check finds a gap,
+while the review names another version of the design, or while the page is not the one `bdd gallery` builds now. After
+it, `bdd status` prints `design: approved, locked`. The design folder, `.bdd/product.md` and `.bdd/architecture.md` are
+then read-only for every agent. `/greenlight:init` goes on to choose the adapter, because the architecture decides the
+stack. Build the features in the order of `.bdd/product.md` with `/greenlight:feature`. Each feature's discover gate
+waits for the approved design. To change the design later, type `/greenlight:change design "what changes and why"`.
+It releases the lock and revokes the approval, and you approve the changed design again.
+
 ## Starting from existing code
 
 To put code that already exists under greenlight before you change it, describe one area first:
@@ -161,33 +254,6 @@ To put code that already exists under greenlight before you change it, describe 
 
 The flow is the same, except that every scenario describes what the code does today (tagged `@existing`), the tests
 pass from the start and no production code is touched. You still approve the rules and the examples.
-
-## State your engineering standards
-
-`bdd init` also creates `.bdd/standards.md` (in an existing project: `bdd init --standards`) with greenlight's default
-engineering standards. They are in force at once and need no approval; a placeholder you leave means what the project
-already uses. If you want, edit them to describe your language and toolchain version, style, quality rules and
-deprecation policy; agents cannot. `bdd check` runs your formatter, linter and type checker as
-`[adapters.quality.NAME]` tables in `.bdd/config.toml`. `bdd init` writes one for each tool your project itself
-declares in its dependency files (never one it does not), and says which; edit or delete them there, or add your own (see
-[adapters](adapters.md)).
-
-## What setup records
-
-Beside the standards, `bdd init` reads your dependency files (package.json, pyproject.toml, requirements*.txt, go.mod,
-pom.xml, build.gradle*, *.csproj, pubspec.yaml, Cargo.toml, Gemfile) and prints one line for each record:
-
-```text
-sources: supabase, stripe          # in .bdd/sources.toml, with each service's official documentation and vendor tools
-frameworks: fastify
-quality: tsc                       # the checks written to .bdd/config.toml, run by `bdd check`
-design: design/DESIGN.md, design/screens/*, design/inventory.md
-surfaces: api (ts-cucumber-js), web (unverified)
-```
-
-A surface no adapter covers is recorded as unverified and `bdd status` shows it. A package greenlight does not know is
-not guessed. Run `bdd init --refresh` after you add a dependency, a design folder or an adapter: it adds what is new and
-leaves everything you wrote as it is.
 
 ## 6. Change your mind later
 

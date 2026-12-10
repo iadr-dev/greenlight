@@ -4,11 +4,12 @@
 No. Under `guided` and `standard` only you can, by typing `/greenlight:approve FEAT-n rules|examples`. A hook records
 what you typed and checks it against the session transcript; a command run by the AI, or typed text quoted in a tool
 result, does not count. Under `auto` and `autopilot` the orchestrator records the approvals as *automatic* and the
-report says so (autopilot reports are marked UNREVIEWED).
+report says so (autopilot reports are marked UNREVIEWED). The product design is approved only by you, at every level,
+by typing `/greenlight:approve design` after looking at `design/gallery.html`.
 
 **What stops the AI from editing a test to make it pass?**
 Locks. Approving the examples locks the feature files; the bind gate locks steps, drivers and the adapter's plumbing.
-The guard blocks writes to locked files, the implementer agent cannot write tests at all, and a tripwire checks the
+The guard blocks writes to locked files, the implementer and the ui-engineer cannot write tests at all, and a tripwire checks the
 effect after every tool call, whatever command caused it. A changed locked file blocks the implement and verify gates.
 
 **Is it a sandbox?**
@@ -29,10 +30,30 @@ plugin. `--uninstall` removes exactly what was installed. Those tools run no gre
 detected afterwards: run `bdd lock FEAT-n --check --require` in CI. In Codex `bdd install-hooks codex` adds best-effort blocking and detection through Codex's own hook file, but work done in Codex is never graded hard (the agent and you are the same user there, so nothing proves who typed an approval): approvals typed in Codex are flagged for review by `bdd approve --check`, and CI plus branch protection are the guarantee (see [concepts](concepts.md)).
 
 **Which languages and test stacks are supported?**
-Today: Python with pytest and pytest-bdd, Go with godog, .NET with Reqnroll (services, libraries, command-line tools), web UIs
-with Playwright (TypeScript), Spring Boot services with Cucumber-JVM, Kotlin and Android logic as local unit tests and, opt-in, on a device, and any runner
-that writes a JUnit report (`generic-junit`). See [adapters](adapters.md) for what each covers and what it does not. The `bdd` tool
+Today: Python with pytest and pytest-bdd, Go with godog, .NET with Reqnroll (services, libraries, command-line tools), Node
+and TypeScript services with cucumber-js, web UIs with Playwright (TypeScript), Spring Boot services with Cucumber-JVM,
+Kotlin and Android as local unit tests and, opt-in, on a device, Flutter and Dart as widget tests (Flutter 3.47 or
+newer), and any runner that writes a JUnit report (`generic-junit`). See [adapters](adapters.md) for what each covers and what it does not. The `bdd` tool
 itself is language independent and needs only Python 3.11+ on the machine.
+
+**I only have a product spec. Where do I start?**
+Run `/greenlight:init --product spec.md`. greenlight designs the whole product once, before any feature. That covers
+the product description, the feature map, the architecture and every screen in every state. You approve it by
+looking, and only then is the test adapter chosen. See [Start from a product spec](quickstart.md#start-from-a-product-spec).
+
+**How do I approve the design without reading code?**
+Open `design/gallery.html` in a browser. It shows every screen and state of each feature at a phone and a desktop width,
+with the flows, and needs no network. Then type `/greenlight:approve design`. To send it back, type
+`/greenlight:approve design reject <what should change>`.
+
+**Which risks must a task's code answer?**
+Those its `Risks:` line names, from a fixed list of eight: concurrent writes, retries and idempotency, rate limits,
+unmapped storage errors, authorisation, personal data, time zones and large lists. `bdd route` derives them from the
+rules, the steps and the design, and the code reviewer answers each one. See [concepts](concepts.md#how-reviews-work).
+
+**Where is everything recorded?**
+In `.bdd/`, the design folder and the feature folders; [Where things live](concepts.md#where-things-live) lists each
+file.
 
 **Do I have to write Gherkin?**
 No; the qa-designer does, from the approved rules, in a fixed [vocabulary](vocabulary.md). You review it.

@@ -22,7 +22,8 @@ and map it in `System`. A scenario has one screen, so every actor shares it.
 ## What you get
 
 The test code is a Dart package of its own in `tests/`, so it never changes your application's `pubspec.yaml`. It needs the
-Flutter SDK (3.35 or newer; tested with 3.47.8 and Dart 3.13.7).
+Flutter SDK 3.47 or newer (`tests/pubspec.yaml` asks for Dart 3.13 or newer). CI runs Flutter 3.50.0, the version
+`tests/pubspec.lock` was made with.
 
 | Path | What it is | Who edits it |
 |---|---|---|
