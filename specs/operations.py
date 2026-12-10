@@ -63,6 +63,7 @@ COMMANDS: dict[str, list[str]] = {
     "migrate": [*BDD, "migrate"],
     "gate": [*BDD, "gate"],
     "create feature": [*BDD, "state", "init"],
+    "next feature id": [*BDD, "state", "next-id"],
     "detect adapters": [*BDD, "init", "--detect"],
     "report": [*BDD, "report"],
     "add the .NET adapter": [*BDD, "adapter", "apply", "dotnet-reqnroll"],
