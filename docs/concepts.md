@@ -23,10 +23,16 @@ example without a test).
 
 Phases: discover, specify, test-design, examples, system-map, refine, bind, tasks, implement, verify, done.
 
-- **Human gates** (`rules`, `examples`) are passed only when you type `/greenlight:approve`.
+- **Human gates** (`rules`, `examples`, and the product design once per project) are passed only when you type
+  `/greenlight:approve`.
 - **Machine gates** (discover, test-design, system-map, refine, bind, tasks, implement, verify) are passed by the
-  orchestrator running `bdd gate`, which refuses unless the facts are true right now: approvals valid and unchanged,
-  locks intact, no integrity violation open, and for `bind` a valid red run, for `verify` a green one.
+  orchestrator running `bdd gate`, which refuses unless the facts are true right now. Approvals are valid and
+  unchanged. Locks are intact at implement and verify, and no integrity violation is open there. Discover waits for
+  the approved design once the design stage has started. System map needs `bdd design` clean. Tasks needs a PASS from
+  every design reviewer and a `Design:` and `Risks:` line on every task. Bind needs a valid red run. Implement needs
+  every routed review with its risk lines and, when quality checks are configured, a passing run per task. Verify needs a green run. A feature
+  started before the technical design or the task risks keeps the gates it had for those checks. The quality run at
+  implement and verify and the wait for the approved design at discover apply to every feature.
 
 ## Red, then green
 
@@ -77,13 +83,13 @@ project:
   greenlight's defaults and is in force as it is: nobody has to approve it, so a project whose person is not a
   programmer still gets them. You may edit it; agents cannot write it, and `bdd doctor` warns while it is missing. A
   placeholder left in it means what the project already uses (its manifests, lock files and tool configuration), never
-  a tool to add. The implementer and the step-engineer follow it, and the auditor fails a feature whose code does not. The declared toolchain is the standard: a new project starts on the current stable release, an existing
+  a tool to add. The implementer, the ui-engineer and the step-engineer follow it, and the auditor fails a feature whose code does not. The declared toolchain is the standard: a new project starts on the current stable release, an existing
   one is never upgraded silently, and an agent never upgrades or adds a toolchain, framework or dependency on its own.
 - `[adapters.quality.NAME]` tables in `.bdd/config.toml` name the project's own tools (formatter, linter, type checker,
   a deprecation check). `bdd check FEAT-n` runs them without a shell, records the result, and the implement and verify
   gates require a current, passing result. Without the tables nothing changes. Deprecation warnings should be errors where
   the toolchain supports it; the practice card of each language names the switch.
-- Practice cards for Python, TypeScript (with Expo and Next.js), Kotlin, Swift, Go and Rust list the toolchain commands,
+- Practice cards for Python, TypeScript (with Expo and Next.js), Dart, Kotlin, Swift, Go and Rust list the toolchain commands,
   the deprecation switches and the usual pitfalls, and tell the implementer to read the library's current documentation
   rather than recall an API.
 - The auditor's checklist (section Q) judges the diff against the standards, the recorded result and the documentation.
@@ -101,7 +107,11 @@ Approving the examples locks the feature files; passing the bind gate locks the 
 steps it ships) is locked once for the project in `.bdd/plumbing.lock.json`, so binding the next feature never reopens
 the one before it; changing the plumbing is its own change (`bdd unlock --plumbing`, `bdd lock --plumbing --reason`),
 after which every bound feature reruns its scenarios once (D65). A changed locked file blocks the implement and verify
-gates. The implementer can write production code but not tests.
+gates. The implementer and the ui-engineer can write production code but not tests.
+
+Approving the product design locks the design folder, `.bdd/product.md` and `.bdd/architecture.md` for the project
+(`.bdd/design.lock.json`). The guard refuses every agent and the orchestrator, a new file in the folder included. Only
+`bdd change --reopen design` releases it.
 
 ## Adopting existing code
 
@@ -121,6 +131,7 @@ adoption proves the behaviour is described, locked and traceable, not that it is
 | `autopilot` | nothing; assumptions are recorded and the report is marked UNREVIEWED |
 
 Machine gates are never skipped at any level. Switch with "you decide" in the conversation (recorded with your words).
+The product design is approved by you at every level.
 
 ## Hard and soft enforcement
 
@@ -196,8 +207,14 @@ A person who has only a product spec starts with `/greenlight:init --product spe
 - `.bdd/architecture.md`: the stack per surface, the layers, hosting and environments, authentication, the data store,
   the security baseline and threat model, observability, CI and delivery (from `templates/architecture.md`);
 - the design folder: `DESIGN.md` with the design contract, `tokens.json` and `tokens.css`, the screen inventory
-  (`inventory.md`, one row per screen with its id, states, feature and file), `flows.html`, and `screens/*.html`, every
-  state of every row in an element marked `data-screen="<id>" data-state="<state>"`.
+  (`inventory.md`, one row per screen with its id, states, feature, file and, optionally, its fields), `flows.html`,
+  and `screens/*.html`, every state of every row in an element marked `data-screen="<id>" data-state="<state>"`.
+
+`bdd init --product` starts the stage. It sets `.bdd/` up without an adapter, records `[design]` and the stage
+(`.bdd/design-stage.json`, written only by the command line), and copies the starting feature map and architecture
+from `templates/`. The adapter is chosen after the approval, because the architecture decides the stack. The designers
+list the questions only the person can answer under *Open questions*, and the orchestrator asks them before the
+approval.
 
 `bdd gallery --check` checks that every row has a screen, its states and a feature of the map, that every screen file
 named exists and shows every state of its rows, that the screens use the tokens, that the map's dependencies and build
@@ -211,9 +228,11 @@ approval, and refused while a check finds a gap, while the review names another 
 one `bdd gallery` builds now. `bdd approve design --summary` shows what is approved, and after a change only what
 changed. The approval locks the design folder, the feature map and the architecture (`.bdd/design.lock.json`): the
 guard refuses every agent and the orchestrator, a file added to the folder included. `bdd status` prints
-`design: approved, locked`, each feature's discover gate waits for the approved design, and `bdd route` names the
-inventory rows of a UI task. `/greenlight:change` reopens it (`bdd change --reopen design`), which releases the lock and
-revokes the approval. A project that never starts the stage has no design gate.
+`design: approved, locked`, each new feature's discover gate waits for the approved design, and `bdd route` names the
+inventory rows of a UI task. An adoption does not wait, and a feature already past discover carries on.
+`/greenlight:change design "..."` reopens it (`bdd change --reopen design`), which releases the lock and revokes the
+approval. A project that never starts the stage has no design gate. In CI, `bdd approve design --check` fails unless
+a started design stage is validly approved, and passes when the stage was never started.
 
 The design review is the ui-reviewer's own: the guard lets only the ui-reviewer write
 `.bdd/design-reviews/design-ui-reviewer.md` and records what it wrote, and where the hooks run the approval counts the
@@ -320,6 +339,46 @@ a passing run of every task's own when quality checks are configured. A feature 
 `against_design` marker in its state and keeps the gates it had; `bdd route` still prints the derived lines, with one
 note that `tasks.md` lacks them.
 
+### A task in tasks.md
+
+The orchestrator writes `tasks.md` from `templates/tasks.md` after the red gate. Each task has these lines.
+
+```text
+## T-007.1 Volume discount on order placement
+
+Covers: EX-007.1.1, EX-007.1.2, EX-007.1.3
+Areas: app/orders/service.py, app/orders/api.py
+Depends on: none
+Design: Design trace, Building blocks, Architecture, Patterns, API contract, Data and performance, Security and privacy, Errors and resilience
+Risks: concurrent writes, retries and idempotency, rate limits, unmapped storage errors, authorisation, large lists
+Size: S
+```
+
+`Covers` names the examples the task turns green, and every example belongs to exactly one task. `Areas` names the
+files or modules it touches, and `Depends on` the tasks it waits for. `Design` names sections of `design.md`, then
+inventory row ids after a `;` for a task with screens. `Risks` names known risks only, or `none`. Both lines may add to
+what `bdd route` derives and never remove from it. The tasks gate refuses a task without them. The
+[example feature](examples/order-discounts) shows a whole `tasks.md`.
+
+### How reviews work
+
+Every review is a file with a verdict, `PASS` or `FINDINGS`, written only by its reviewer.
+
+| Review | Reviewer | File |
+|---|---|---|
+| The product design, before you approve it | ui-reviewer | `.bdd/design-reviews/design-ui-reviewer.md` |
+| The technical design, before the tasks | code-reviewer, security-reviewer, and ui-reviewer when the design shows a screen | `reviews/design-<reviewer>.md` in the feature folder |
+| Each task, after its scenarios are green | code-reviewer always, ui-reviewer and security-reviewer when `bdd route` names them | `reviews/<task>-<reviewer>.md` |
+
+A design review names the digest of the design it read, so a changed design needs a new review. Must-fix items go back
+to the agent that owns the file and the review runs again. A task's review runs at most twice, and a must-fix item
+that is still open goes into the final report under *Findings*. The code review answers each risk of its task in one line. The UI review lists a *Side by side* pair of
+screenshots per screen row and width (`<task>-<row>-<width>-built.png` and `-design.png` in `reviews/`), or names the
+row under *Not checked* with the reason. Where the hooks run, a report counts only as its reviewer wrote it, and a task
+review is sealed with the hashes of the code it read, so a review older than the code is refused. The auditor's
+checklist items Q6 to Q11 (`review/checklist.md`) check the reviews, the design trace, the building blocks, the
+outside calls, the budgets and the risks.
+
 ## Features across several repositories
 
 When one feature needs work in more than one repository (an API and a web app, a library and its consumers), one
@@ -356,7 +415,15 @@ any other route is a violation.
 |---|---|
 | `.bdd/config.toml` | settings and the adapter's tables (edited by you; protected from agents) |
 | `.bdd/glossary.md`, `.bdd/vocabulary.toml` | domain words and project steps |
+| `.bdd/standards.md` | the engineering standards (in force without approval; edited by you) |
+| `.bdd/sources.toml` | the services and frameworks the project uses, with their documentation, CLI and plugin (yours; agents cannot write it) |
+| `.bdd/product.md`, `.bdd/architecture.md` | the feature map and the architecture of the product design (locked once it is approved) |
+| `.bdd/design-stage.json`, `.bdd/design.lock.json` | the design stage, its approval and its lock (written only by the command line) |
+| `.bdd/design-reviews/design-ui-reviewer.md` | the ui-reviewer's review of the product design |
+| `.bdd/plumbing.lock.json` | the lock of the shared test plumbing |
+| `design/` | `PRODUCT.md`, `DESIGN.md`, the tokens, `inventory.md`, `flows.html`, `screens/` and the generated `gallery.html` |
 | `.bdd/features/FEAT-n-slug/` | brief, rules, test design, system map, design, tasks, report, state, locks |
+| `.bdd/features/FEAT-n-slug/reviews/` | the design reviews, the task reviews and the side-by-side screenshots |
 | `tests/` (adapter dependent) | feature files, steps and drivers |
 | `.bdd/.runs/`, `.integrity/`, `.enforcement/` | machine-local evidence, not committed |
 

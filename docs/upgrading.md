@@ -44,6 +44,9 @@ may be asked for something it was not asked for before. Nothing here needs an ed
 | implement | The gate refuses a review that has no record of the code it read | Nothing: the feature skill runs each task's reviewer once more, and the new report is sealed |
 | verify | The same review check at the verify gate, and the auditor's `bdd classify FEAT-001 --run red` (checklist E4) | Go back with `/greenlight:change FEAT-001 "rerun the reviews"`, which reopens implement; approvals already given stay valid |
 | done | Nothing reopens | CI runs `bdd lint` over every feature file, so `L026` can turn it red: fix the tables, or list the entity under `[lint] projected_records` |
+| implement or verify, after `bdd init --refresh` wrote quality checks | The implement and verify gates need a current, passing `bdd check FEAT-001` | Install the tools in the project's environment, or delete the tables you do not want from `.bdd/config.toml` |
+| any phase, when you start the design stage later | A feature still in discover waits for the approved design; one past discover carries on | Approve the design, or finish the features first |
+| any phase, in a Flutter project made with an older adapter | Flutter 3.50 deprecates `package:flutter/material.dart`, which the adapter's analysis rules treat as an error | Keep Flutter between 3.47 and 3.49 in CI. Or copy the new `tests/pubspec.yaml`, `tests/pubspec.lock` and drivers. The drivers are shared plumbing. Release them with `bdd unlock --plumbing --reason "..."`, copy, then run `bdd lock --plumbing --reason "..."` |
 
 `.bdd/config.toml` is protected from the agents, and a change to it during a session opens an integrity violation, so
 edit it yourself outside the session, or accept the change with `/greenlight:approve integrity #n <reason>`. The review
@@ -52,6 +55,21 @@ check applies only where the plugin's hooks run; without them the reports are ju
 A plumbing change of your own is a different thing: `bdd unlock --plumbing --reason "..."`, edit, then
 `bdd lock --plumbing --reason "..."`, after which every bound feature reruns its scenarios once. See
 [troubleshooting](troubleshooting.md).
+
+### From 1.2.x to 1.3
+
+- Nothing reopens. A feature created before 1.3 has no `technical_design` or `against_design` marker in its state, so
+  it keeps the gates it had in every phase. The markers are written by `bdd state init` only, so an older feature
+  cannot opt in.
+- Run `bdd init --refresh` once from your own terminal, outside a session, because a change to `.bdd/config.toml`
+  during a session opens an integrity violation (see above). It writes `.bdd/sources.toml`, and it writes
+  the quality checks, `[design]` and `[surfaces]` when the configuration has none of them. The quality checks then
+  gate the implement and verify phases, as the table above says.
+- The product and design stage is optional. A project that never runs `/greenlight:init --product` has no design gate.
+- The dart adapter needs Flutter 3.47 or newer, and its CI pins Flutter 3.50.0 with the lock file made under it.
+- Patch releases are made by the update automation, which moves the language versions the CI templates pin (D62). A
+  workflow you copied does not change by itself. Compare it with `adapters/<name>/ci/github-actions.yml`, which now
+  also runs `bdd approve design --check`.
 
 ## Your project's `.bdd/`
 

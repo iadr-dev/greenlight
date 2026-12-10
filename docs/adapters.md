@@ -12,7 +12,7 @@ broken test.
 | `go-godog` | available | Go services, libraries and command-line tools with godog (Cucumber for Go); profiles `base`, `api`, `cli`, `lib`, `data` |
 | `dotnet-reqnroll` | available | .NET services, libraries and command-line tools with Reqnroll and xUnit; profiles `base`, `api`, `cli`, `lib`, `data` |
 | `ts-cucumber-js` | available | Node and TypeScript services, libraries and command-line tools (and the logic of Expo and React Native apps) with cucumber-js and `tsx`; profiles `base`, `api`, `cli`, `lib`, `data` |
-| `dart-flutter-test` | available | Flutter apps and Dart libraries as widget tests with `flutter test` and the official Dart Gherkin parser; profiles `base`, `ui`, `lib` |
+| `dart-flutter-test` | available | Flutter apps and Dart libraries as widget tests with `flutter test` and the official Dart Gherkin parser; profiles `base`, `ui`, `lib`; needs Flutter 3.47 or newer (CI pins 3.50.0) |
 | `ts-playwright-bdd` | available | web UIs in a real browser with Playwright and playwright-bdd (TypeScript); profiles `base`, `ui` |
 | `java-cucumber-spring` | available | Spring Boot services tested with Cucumber-JVM through `MockMvc`; profiles `base`, `api`, `data` |
 | `kotlin-android` | available | Android apps and Kotlin libraries tested with Cucumber-JVM as local JVM unit tests, and (opt-in) the same scenarios on a device through Cucumber-Android, including screens through UI Automator; profiles `base`, `lib`, `data`, `ui` |
@@ -35,6 +35,8 @@ the surfaces your project ships (web, iOS, Android, API, command line) and recor
 
 An Expo or React Native app has no adapter for its screens, so `bdd init` records its iOS and Android screens as
 unverified and `bdd status` keeps saying so. `ts-cucumber-js` checks the logic behind those screens, not the screens.
+`bdd init --refresh` does not add a surface once `[surfaces]` exists. Add a surface the project gained later to that
+table yourself.
 
 ## The Go and .NET adapters
 
@@ -58,7 +60,7 @@ from the first run.
   widget test, driving real widgets through a `WidgetTester` with no emulator. `tests/run_flutter.py` turns Flutter's JSON events into the one JUnit
   report. Screens that need a device (platform plugins, multi-touch) are outside it. See `adapters/dart-flutter-test/guide.md`.
 
-Detection suggests them from `go.mod`, from `*.csproj`/`*.sln` for `dart-flutter-test`, from a `pubspec.yaml` that names Flutter, and, for `ts-cucumber-js`, from a `package.json` that names a Node
+Detection suggests `go-godog` from `go.mod`, `dotnet-reqnroll` from `*.csproj`, `*.sln`, `*.slnx` or `global.json`, `dart-flutter-test` from a `pubspec.yaml` that names Flutter, and `ts-cucumber-js` from a `package.json` that names a Node
 framework (`express`, `fastify`, `koa`, `@nestjs`, `hono`), a command-line library (`commander`, `yargs`) or `@cucumber/cucumber`. In CI, each adapter has a job that scaffolds it into a
 temporary project and runs the sample feature, every core step and a red phase for real, on Linux, Windows and macOS.
 
@@ -138,7 +140,8 @@ Run commands in a member with `bdd --in web run FEAT-007`, or in all of them wit
 The project's own formatter, linter, type checker and deprecation check are named in `.bdd/config.toml`; greenlight does
 not choose them. `bdd init` writes a table for each tool the project itself declares (a dependency of its manifest, or the
 toolchain its manifest implies, such as `gofmt` and `go vet` for a Go module) and none for a tool it does not declare; a
-config file alone does not say a Python or Ruby tool is installed. The adapter's own `tests/` folder holds locked files, so
+config file alone does not say a Python or Ruby tool is installed. `bdd init --refresh` adds these tables only when no
+adapter has any yet. The adapter's own `tests/` folder holds locked files, so
 the checks leave it out where the tool lets them; without any table `bdd check` reports that no quality check is configured. One table per check, in
 the order they should run. Two optional keys help a project that is not at the top: `cwd = "api"` runs the command in
 that folder, and `fail_on_output = true` fails a tool that lists what is wrong and still exits 0, such as `gofmt -l`:

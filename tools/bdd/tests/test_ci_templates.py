@@ -73,6 +73,11 @@ class CiTemplateTest(unittest.TestCase):
             with self.subTest(adapter=name):
                 self.assertEqual(set(wanted) - used, set())
 
+    def test_the_design_approval_is_checked_once_for_the_project(self):
+        for name in ADAPTERS:
+            with self.subTest(adapter=name):
+                self.assertEqual(workflow(name).count('"$bdd" approve design --check'), 1)
+
     def test_the_loop_only_covers_finished_features(self):
         for name in ADAPTERS:
             with self.subTest(adapter=name):

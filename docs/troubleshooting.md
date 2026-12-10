@@ -80,5 +80,16 @@ Every `WARN` or `FAIL` line comes with a `fix:`.
 | `T-n.m has no passing run of the quality checks of its own` | Run `bdd check FEAT-n --task T-n.m` after the task. A failed check goes back to the task's writer. |
 | `bdd trace` shows a gap | A rule without examples or an example without a test; the code names which. |
 
+## The product design
+
+| Symptom | Cause and fix |
+|---|---|
+| `cannot record discover=pass: the product design is not approved yet` | The design stage was started, so every new feature waits for it. Look at `design/gallery.html` (`bdd gallery` builds it) and type `/greenlight:approve design`. |
+| `bdd gallery: there is no design folder (design/)` | The design stage has not written the folder yet. Run the stage with `/greenlight:init --product spec.md`. |
+| `bdd gallery --check` reports `DS`, `PM`, `IN`, `SC` or `AR` codes | Each code belongs to one owner. `DS2`, `PM`, `IN1` to `IN4` and a missing `PRODUCT.md`, `inventory.md` or `flows.html` go to the ux-designer. `IN5`, `IN6`, `SC` and a missing `DESIGN.md` or `tokens.json` go to the ui-designer. `AR` goes to the orchestrator, which fills `.bdd/architecture.md` (see `phases/design.md`). |
+| `cannot approve the design: the ui-reviewer has not reviewed it yet` | Run the ui-reviewer on the design and give it the digest `bdd gallery --check` prints. Its report must name that digest. |
+| `design/gallery.html does not show the design as it is now` | The design changed after the page was built. Run `bdd gallery` and look at the page again before you approve. |
+| `... is part of the approved product design, locked by the project` | The design is approved and locked. Type `/greenlight:change design "what changes and why"`, which reopens it, and approve it again afterwards. |
+
 If something looks wrong that this page does not cover, run `bdd status --json` and `bdd state show FEAT-n --json`
 and include them in an issue at https://github.com/iadr-dev/greenlight/issues.

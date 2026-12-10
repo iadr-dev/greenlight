@@ -78,8 +78,8 @@ no feature starts.
      the person's yes.
 
    A line that says `none` is a fact, not an error. Run `"${CLAUDE_PLUGIN_ROOT}/tools/bdd/bdd" init --refresh` later,
-   when the project gains a dependency, a design folder or an adapter: it adds what is new and never rewrites what the
-   person wrote.
+   when the project gains a dependency. It adds the services and frameworks it finds, adds quality checks, `[design]`
+   and `[surfaces]` only while none of that kind are recorded, and never rewrites what the person wrote.
 
 4. **Install the adapter's requirements** if its guide says so (for `python-pytest-bdd`: `pytest` and
    `pytest-bdd`). Show the command and ask before running it; prefer the project's own tool (`uv`, `pip`,

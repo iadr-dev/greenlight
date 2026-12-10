@@ -1,7 +1,7 @@
 # Running the gates in CI
 
 Hooks protect a session; CI protects the repository. A job can re-check everything that does not depend on a session: the
-approvals in the committed record, the locks, a fresh run that is green, the traceability, and the optional stability,
+approvals in the committed record, the product design's approval, the locks, a fresh run that is green, the traceability, and the optional stability,
 quality and mutation checks. It needs Python 3.11+ and a checkout of the greenlight plugin (pin a release tag; nothing is
 installed).
 
@@ -25,6 +25,7 @@ For every finished feature (`bdd status --done` lists them) it runs:
 
 | Command | Fails when |
 |---|---|
+| `bdd approve design --check` | (once for the project) the design stage was started and its approval is missing or no longer valid |
 | `bdd approve FEAT-n --check` | an approval a later phase rests on is missing, was rejected or revoked, has an origin the project does not accept, or the approved files changed after it |
 | `bdd lock FEAT-n --check --require` | a locked spec, step, driver or plumbing file changed, or a scope was never locked |
 | `bdd run FEAT-n`, `bdd classify FEAT-n --expect green` | a fresh run is not green |
@@ -33,7 +34,10 @@ For every finished feature (`bdd status --done` lists them) it runs:
 | `bdd check FEAT-n` | (only with `[adapters.quality.*]`) a quality check fails |
 | `bdd mutate FEAT-n` | (only with `[adapters.mutation]`) the mutation score is below the threshold |
 
-`bdd lint` checks the feature files against the vocabulary first. Features still in progress are left out on purpose:
+`bdd lint` checks the feature files against the vocabulary first. Then `bdd approve design --check` checks the product
+design once for the project. It fails when the design stage was started and has no valid approval, or a design file
+changed after it. It passes when the stage was never started. The command exists from greenlight 1.3.0. `GREENLIGHT_REF` in
+the copied workflow must name that release or a newer one. With an older one, remove that step. Features still in progress are left out on purpose:
 their locks and approvals are not complete yet. The job also keeps `.bdd/.runs/` (the JUnit files of every run) as an
 artifact, so a failure can be read afterwards.
 

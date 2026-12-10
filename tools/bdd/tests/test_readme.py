@@ -234,6 +234,31 @@ class ReadmeMatchesCodeTest(unittest.TestCase):
         found = [problem for path in DOCS for problem in path_problems(path, path.read_text(encoding="utf-8"))]
         self.assertEqual([], found)
 
+    def test_the_stages_a_newcomer_follows_are_shown(self):
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        quickstart = (REPO / "docs" / "quickstart.md").read_text(encoding="utf-8")
+        for text, name in ((readme, "README.md"), (quickstart, "docs/quickstart.md")):
+            commands = {(s.command, s.rest.split()[0] if s.rest.split() else "") for s in shown_commands(text)}
+            for wanted in (("gallery", "--check"), ("approve", "design"), ("design", "FEAT-001"), ("docs", "FEAT-001")):
+                with self.subTest(doc=name, command=wanted):
+                    self.assertIn(wanted, commands)
+            for typed in ("/greenlight:init --product", "/greenlight:approve design"):
+                with self.subTest(doc=name, typed=typed):
+                    self.assertIn(typed, text)
+
+    def test_the_helper_table_names_the_agents_the_catalog_names(self):
+        rows = {}
+        for line in (REPO / "README.md").read_text(encoding="utf-8").splitlines():
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            plugin = re.match(r"`([^`]+@[^`]+)`", cells[0]) if len(cells) == 3 else None
+            if plugin:
+                rows[plugin.group(1)] = {agent.strip() for agent in cells[1].split(",")}
+        for helper in helpers.CATALOG:
+            if helper.id in rows:
+                with self.subTest(helper=helper.id):
+                    self.assertEqual({agent.strip() for agent in helper.used_by.split(",")}, rows[helper.id])
+        self.assertGreaterEqual(len(rows), 7)
+
 
 class CheckersTest(unittest.TestCase):
     """The checks fail on what they are meant to catch."""

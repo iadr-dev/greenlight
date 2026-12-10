@@ -5,7 +5,7 @@
                                             create .bdd/ (config, glossary, ignore file) and apply the adapter
     bdd init --smoke                        prove the adapter's sample feature runs green, leaving nothing behind
     bdd init --standards                    add .bdd/standards.md (greenlight's default engineering standards) to a project that has none
-    bdd init --refresh                      read the project's files again and record what is new (sources, quality checks, design, surfaces)
+    bdd init --refresh                      read the project's files again and add new sources; quality checks, design, surfaces only if none
     bdd init --product SPEC                 start the product and design stage from a product spec (``designstage``)
 
 Nothing is overwritten, and an existing project is only extended (``--adapter`` on a project that has none). Setup also
@@ -293,7 +293,8 @@ def run(argv: list[str]) -> int:
     ap.add_argument("--shared-vocabulary", action="append", metavar="FILE",
                     help="include a shared vocabulary file (inside the project) in .bdd/vocabulary.toml and pin it; repeatable")
     ap.add_argument("--refresh", action="store_true",
-                    help="read the project's files again and add the sources, quality checks, design and surfaces it lacks")
+                    help="read the project's files again and add the services and frameworks they name; quality checks, "
+                         "[design] and [surfaces] only while none of that kind are recorded")
     ap.add_argument("--product", metavar="SPEC",
                     help="start the product and design stage from a product spec (a file inside the project)")
     ap.add_argument("--standards", action="store_true",
