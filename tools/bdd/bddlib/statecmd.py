@@ -51,7 +51,9 @@ def state_parser() -> argparse.ArgumentParser:
     init.add_argument("--autonomy", choices=state.AUTONOMY, help="default: from .bdd/config.toml")
     init.add_argument("--adopt", action="store_true",
                       help="the feature describes behaviour the system already has; production code must stay as it is")
-    sub.add_parser("next-id", help="print the next free feature id (with a feature map: the first map feature not started yet, and its name)")
+    next_id = sub.add_parser("next-id", help="print the next free feature id (with a feature map: the first map feature not started yet, and its name)")
+    next_id.add_argument("--outside-map", action="store_true",
+                         help="an id above every folder and every map feature, for work the map does not list (an adoption)")
     show = sub.add_parser("show", help="print where a feature stands")
     show.add_argument("feature")
     show.add_argument("--json", action="store_true")
@@ -120,7 +122,7 @@ def do_state(args: argparse.Namespace) -> int:
             print(f"bdd state: {warning}", file=sys.stderr)
         return 0
     if args.action == "next-id":
-        feature_id, name, note = state.next_feature(root)
+        feature_id, name, note = state.next_feature(root, args.outside_map)
         print(f"{feature_id}  {name}" if name else feature_id)
         if note:
             print(f"bdd state: {note}", file=sys.stderr)

@@ -32,7 +32,7 @@ changed**. Its value is the safety net: afterwards a change to that area goes th
 
 ## Run it
 
-1. `bdd state next-id`, then `bdd state init FEAT-n --title "<area>" --adopt --autonomy LEVEL`.
+1. `bdd state next-id --outside-map` (an id the product map does not use), then `bdd state init FEAT-n --title "<area>" --adopt --autonomy LEVEL`.
 2. Follow the loop of the `feature` skill phase by phase with these differences (details in `phases/adopt.md`):
    - Tell every agent in its task: this is an adoption, describe existing behaviour, tag every scenario `@existing`,
      change no production code, cite where each rule was observed.

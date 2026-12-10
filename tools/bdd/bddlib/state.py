@@ -94,11 +94,14 @@ def number_of(feature_id: str) -> int:
     return int(feature_id.rpartition("-")[2])
 
 
-def next_feature(root: Path) -> tuple[str, str, str]:
+def next_feature(root: Path, outside_map: bool = False) -> tuple[str, str, str]:
     """(id, the map's name for it or '', a note for the person): the first map feature with no folder yet, in build order;
-    without a usable map, or when every map feature is started, the plain next id."""
+    without a usable map, or when every map feature is started, the plain next id. ``outside_map`` asks for an id above
+    every folder and every map feature, for work the map does not list (an adoption)."""
     features, note = mapped_features(root)
     used = set(used_numbers(root))
+    if outside_map:
+        return f"FEAT-{max([0, *used, *(number_of(f.id) for f in features)]) + 1:03d}", "", note
     for feature in features:
         if number_of(feature.id) not in used:
             name = safe_cell(feature.name)
@@ -118,7 +121,8 @@ def map_warning(root: Path, feature_id: str, title: str) -> str:
         return (f"{feature_id} is not in the feature map (.bdd/{productmap.FILE}); its design rows will not find it. The map is "
                 "read-only once the design is approved: add the feature with `/greenlight:change design` first")
     if mapped.name.casefold() != title.strip().casefold():
-        return f"the feature map calls {mapped.id} '{safe_cell(mapped.name)}'"
+        name = safe_cell(mapped.name)
+        return f"the feature map calls {mapped.id} '{name}'" if name != HIDDEN_CELL else f"the feature map gives {mapped.id} another name"
     return ""
 
 

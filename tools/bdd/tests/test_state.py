@@ -151,7 +151,7 @@ class NextIdFromMapTest(ProjectCase):
         self.assertEqual(state.next_feature(self.root)[:2], ("FEAT-003", "Refunds"))
 
     def test_build_order_decides_not_the_row_order_or_the_id(self):
-        self.write(".bdd/product.md", MAP.replace("| FEAT-001 | 1 |", "").replace("| - | 1 |", "| - | 9 |")
+        self.write(".bdd/product.md", MAP.replace("| - | 1 |", "| - | 9 |")
                    .replace("| FEAT-001 | 2 |", "| - | 2 |").replace("| FEAT-002 | 3 |", "| - | 3 |"))
         self.assertEqual(state.next_feature(self.root)[0], "FEAT-002")
 
@@ -205,6 +205,23 @@ class NextIdFromMapTest(ProjectCase):
         self.write(".bdd/product.md", MAP)
         self.assertIn("calls FEAT-002 'Orders'", self.start("FEAT-002", "Checkout")[2])
         self.assertEqual(self.start("FEAT-001", "sign IN")[2], "")
+
+    def test_outside_map_gives_an_id_no_map_feature_uses(self):
+        self.write(".bdd/product.md", MAP)
+        self.assertEqual(self.run_state("next-id", "--outside-map"), (0, "FEAT-008\n", ""))
+        self.write(".bdd/product.md", MAP.replace("FEAT-003", "FEAT-012"))
+        self.assertEqual(self.run_state("next-id", "--outside-map")[1], "FEAT-013\n")
+
+    def test_the_same_number_written_two_ways_is_one_id_and_an_odd_digit_is_no_order(self):
+        for text in (MAP.replace("| FEAT-003 |", "| FEAT-2 |"), MAP.replace("| 3 |", "| " + chr(178) + " |")):
+            self.write(".bdd/product.md", text)
+            code, out, err = self.run_state("next-id")
+            self.assertEqual((code, out), (0, "FEAT-008\n"))
+            self.assertIn("the feature map is ignored", err)
+
+    def test_a_name_that_is_not_plain_text_is_not_quoted_in_the_title_warning(self):
+        self.write(".bdd/product.md", MAP.replace("Sign in", 'Sign "in"'))
+        self.assertIn("gives FEAT-001 another name", self.start("FEAT-001", "Entry")[2])
 
     def test_an_adoption_is_not_checked_against_the_map(self):
         self.write(".bdd/product.md", MAP)

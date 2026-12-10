@@ -30,7 +30,7 @@ these differences:
 
 ## Steps for the orchestrator
 
-1. `bdd state next-id`, then `bdd state init FEAT-n --title "<area>" --adopt --autonomy LEVEL`.
+1. `bdd state next-id --outside-map` (an id the product map does not use), then `bdd state init FEAT-n --title "<area>" --adopt --autonomy LEVEL`.
 2. Run discover, specify, test-design, examples, system-map, refine and bind with the agents and playbooks of the
    normal flow, adding to every task: "this is an adoption: describe existing behaviour, tag every scenario
    `@existing`, change no production code".
