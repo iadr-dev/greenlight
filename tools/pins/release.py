@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Prepare the next patch release: the version in every place it is written, and the changelog section.
+"""Prepare the next release: the version in every place it is written, and the changelog section.
 
-    python tools/pins/release.py [--write]
+    python tools/pins/release.py [--write] [--bump patch|minor|major] [--intro TEXT]
 
 Prints the new version. With ``--write`` it edits the files (the workflow commits them to a branch and opens the pull
 request, as every release of this repository is made). The places are the plugin manifest, the marketplace entry, the
@@ -36,6 +36,18 @@ def patch_after(version: str) -> str:
     return f"{major}.{minor}.{int(patch) + 1}"
 
 
+def bumped(version: str, kind: str = "patch") -> str:
+    """The next version: a patch (1.2.2 to 1.2.3), a minor (1.2.2 to 1.3.0) or a major (1.2.2 to 2.0.0)."""
+    major, minor, _ = (int(part) for part in version.split("."))
+    if kind == "major":
+        return f"{major + 1}.0.0"
+    if kind == "minor":
+        return f"{major}.{minor + 1}.0"
+    if kind == "patch":
+        return patch_after(version)
+    raise SystemExit(f"--bump is patch, minor or major, not {kind!r}")
+
+
 def unreleased_span(text: str) -> tuple[int, int] | None:
     """(start, end) of the text between the Unreleased heading and the next version heading."""
     heading = "## [Unreleased]\n"
@@ -52,12 +64,13 @@ def unreleased(text: str) -> str:
     return text[span[0]:span[1]].strip() if span else ""
 
 
-def changelog(text: str, version: str, today: datetime.date) -> str:
+def changelog(text: str, version: str, today: datetime.date, intro: str = INTRO) -> str:
     body = unreleased(text)
     if not body:
         raise SystemExit("nothing under Unreleased in CHANGELOG.md: nothing to release")
     start, end = unreleased_span(text)
-    section = f"\n## [{version}] - {today.isoformat()}\n\n{INTRO}\n\n{body}\n"
+    lead = f"{intro}\n\n" if intro else ""
+    section = f"\n## [{version}] - {today.isoformat()}\n\n{lead}{body}\n"
     return text[:start] + section + text[end:]
 
 
@@ -88,15 +101,18 @@ def plan(old: str, new: str) -> dict[Path, str]:
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description="Prepare the next patch release.")
+    ap = argparse.ArgumentParser(description="Prepare the next release (a patch by default).")
     ap.add_argument("--write", action="store_true", help="edit the files (default: only print the new version)")
+    ap.add_argument("--bump", choices=("patch", "minor", "major"), default="patch", help="which part of the version moves")
+    ap.add_argument("--intro", help="the lead paragraph of the changelog section (a patch made by the update automation has its own)")
     args = ap.parse_args(argv)
     old = current(REPO)
-    new = patch_after(old)
+    new = bumped(old, args.bump)
     if not SEMVER.match(new):
         raise SystemExit(f"{new!r} is not MAJOR.MINOR.PATCH")
     log = REPO / "CHANGELOG.md"
-    release_log = changelog(log.read_text(encoding="utf-8"), new, datetime.date.today())
+    intro = INTRO if args.bump == "patch" and args.intro is None else (args.intro or "")
+    release_log = changelog(log.read_text(encoding="utf-8"), new, datetime.date.today(), intro)
     if args.write:
         for path, text in plan(old, new).items():
             path.write_text(text, encoding="utf-8", newline="\n")

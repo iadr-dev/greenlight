@@ -137,6 +137,20 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(release.patch_after("1.2.0"), "1.2.1")
         self.assertEqual(release.patch_after("1.9.9"), "1.9.10")
 
+    def test_a_minor_and_a_major_release_reset_the_lower_parts(self):
+        self.assertEqual(release.bumped("1.2.2", "patch"), "1.2.3")
+        self.assertEqual(release.bumped("1.2.9", "minor"), "1.3.0")
+        self.assertEqual(release.bumped("1.2.2", "major"), "2.0.0")
+        with self.assertRaises(SystemExit):
+            release.bumped("1.2.2", "huge")
+
+    def test_a_chosen_intro_replaces_the_one_of_the_update_automation(self):
+        text = release.changelog(self.CHANGELOG, "1.3.0", datetime.date(2026, 12, 11), "A minor release: new stages.")
+        self.assertIn("## [1.3.0] - 2026-12-11\n\nA minor release: new stages.\n\n### Changed", text)
+        self.assertNotIn(release.INTRO, text)
+        bare = release.changelog(self.CHANGELOG, "1.3.0", datetime.date(2026, 12, 11), "")
+        self.assertIn("## [1.3.0] - 2026-12-11\n\n### Changed", bare)
+
     def test_unreleased_becomes_the_section_of_the_new_version(self):
         text = release.changelog(self.CHANGELOG, "1.2.1", datetime.date(2026, 11, 9))
         self.assertIn("## [Unreleased]\n\n## [1.2.1] - 2026-11-09\n\n" + release.INTRO + "\n\n### Changed\n- A thing.\n\n## [1.2.0]", text)

@@ -5,6 +5,9 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The Release workflow can be started by hand with a `bump` choice (patch, minor or major) and a lead paragraph, and `tools/pins/release.py` takes `--bump` and `--intro`, so a minor release is made by the same script and pull request as a patch (D62).
+
 ### Added
 - Each task is built against its design and answers its known risks, for every feature started from now on (D73). `bdd route FEAT-n` prints for each task `design:` (the sections of `design.md` it builds and the inventory rows of its screens), `screens:`, `risks:` (from a fixed list: concurrent writes, retries and idempotency, rate limits, unmapped storage errors, authorisation, personal data, time zones, large lists; raised by the words of its rules, its steps and the design's Security, Errors and Data rows), `blocks:` (each building block's library, the version the project declares and its documentation), `services:` (each outside service with the official page, MCP server and CLI of `.bdd/sources.toml`) and `runs in: group N`. `tasks.md` gets a `Design:` and a `Risks:` line per task (`templates/tasks.md`), copied from the route and extended by the orchestrator; `bdd trace` reports a word that is not a known risk once (`T010`), and the tasks gate refuses a task without the lines.
 - The code reviewer's report has one line per risk of its task (`Risk <name>: handled in <file:line>`, `not applicable: <reason>` or `missing`), and the implement gate refuses a report that leaves a risk out or says it is missing.
@@ -148,7 +151,6 @@ A patch release: a social preview image for the repository and the two new demo 
 or in the `.bdd/` file formats changed (`bdd migrate` still reports schema 1), and projects made with 1.1.1 keep working.
 
 ### Fixed
-- The `adapter contract (dart-flutter-test)` job failed on every PR once Flutter stable moved to 3.50.0: the SDK pins `test_api` and `listen`, so `pubspec.lock` (made under an older Flutter) no longer satisfied `flutter pub get --enforce-lockfile`. The lock is regenerated under Flutter 3.50.0 and the CI job, the CI template and `ci.md` pin `flutter-version: "3.50.0"` instead of `channel: stable`, so a new Flutter cannot break the lock unseen. The invalid `cache-dependency-path` input (the action has none) is dropped. Flutter 3.50 also deprecates `package:flutter/material.dart` (use `package:material_ui/material_ui.dart`), which the adapter's analysis rules treat as an error, so the sample page and the drivers import `material_ui`, pinned exactly (`material_ui` 1.11.1, with `cupertino_ui`, `intl` and `flutter_localizations` as its dependencies); the adapter now needs Flutter 3.47 or newer (`tests/pubspec.yaml` says `sdk: >=3.13.0`). The guide says how to move both together; the pins check does not bump `flutter-version`, because endoflife.date has no Flutter product and a bump without a new lock would fail the job.
 - The README's two videos are the new uploads, written as `<video>` tags again (the web editor had turned them into links, which show as text in a table cell and do not play).
 
 ### Added

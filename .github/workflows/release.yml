@@ -6,6 +6,17 @@ name: Release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Which part of the version moves"
+        type: choice
+        options: [patch, minor, major]
+        default: minor
+      intro:
+        description: "Lead paragraph of the changelog section"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -16,12 +27,14 @@ concurrency:
 
 jobs:
   prepare:
-    if: ${{ startsWith(github.event.head_commit.message, 'Pinned language versions') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Pinned language versions') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ secrets.PINS_TOKEN }}
       BRANCH: release/next
+      BUMP: ${{ inputs.bump || 'patch' }}
+      INTRO: ${{ inputs.intro }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -32,14 +45,14 @@ jobs:
           python-version: "3.15"
       - name: Prepare the release and let its pull request merge itself when CI passes
         run: |
-          version="$(python tools/pins/release.py --write)"
+          if [ -n "$INTRO" ]; then version="$(python tools/pins/release.py --write --bump "$BUMP" --intro "$INTRO")"; else version="$(python tools/pins/release.py --write --bump "$BUMP")"; fi
           git config user.name "greenlight-pins"
           git config user.email "greenlight-pins@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git commit -a -q -m "Release $version"
           git push -q --force origin "$BRANCH"
           if [ -z "$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number')" ]; then
-            gh pr create --head "$BRANCH" --base main --title "Release $version"               --body "Patch release $version, prepared by tools/pins/release.py after the pinned language versions were updated (D62). Merges itself when every CI job passes; the merge is tagged and published by the release workflow."
+            gh pr create --head "$BRANCH" --base main --title "Release $version"               --body "Release $version, prepared by tools/pins/release.py (D62): a patch after the pinned language versions were updated, or the version the person chose when starting the Release workflow by hand. Merges itself when every CI job passes; the merge is tagged and published by the release workflow."
           fi
           gh pr merge "$BRANCH" --auto --squash --delete-branch
 
