@@ -5,6 +5,10 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-10
+
+A minor release: a product and design stage you approve by looking, a technical design checked before code, and an implement stage that builds each task against it. Features started from a product spec keep the ids of its feature map. Existing projects keep working: features that started before this release keep their gates. The Flutter adapter now needs Flutter 3.47 or newer.
+
 ### Changed
 - The Release workflow can be started by hand with a `bump` choice (patch, minor or major) and a lead paragraph, and `tools/pins/release.py` takes `--bump` and `--intro`, so a minor release is made by the same script and pull request as a patch (D62).
 
