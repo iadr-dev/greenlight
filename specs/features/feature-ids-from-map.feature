@@ -73,6 +73,17 @@ Feature: A feature of the product map is started under the id the map gives it
         every feature of the map is started
         """
 
+    @EX-119.1.4
+    Scenario: Work the map does not list, such as an adoption, is given an id above every map feature
+      When alice runs next feature id with:
+        | key | value         |
+        | arg | --outside-map |
+      Then the command succeeds
+      And the stdout output contains:
+        """
+        FEAT-003
+        """
+
   @R-119.2
   Rule: Starting a feature the map does not list warns the person and still creates it
 
