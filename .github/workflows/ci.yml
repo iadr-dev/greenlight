@@ -49,7 +49,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Install the pinned, hashed development requirements (wheels only)
         run: uv pip install --system --require-hashes --no-build -r requirements-dev.txt
       - name: Unit tests under coverage
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Install the adapter's requirements (pinned, hashed, wheels only)
         run: uv pip install --system --require-hashes --no-build -r requirements-dev.txt
       - name: Fresh scaffold runs green, red looks like red
@@ -101,7 +101,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Install the app's requirements and the test runner's (pinned, hashed, wheels only)
         run: |
           uv pip install --system --require-hashes --no-build -r evals/apps/legacy-billing/requirements.txt
@@ -125,7 +125,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.14"   # pins: hold - pyyaml 6.0.3 (pinned for mutmut) has no wheel for Python 3.15; the install is wheels only
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Install mutmut with the adapter's requirements (pinned, hashed, wheels only)
         run: uv pip install --system --require-hashes --no-build -r requirements-mutation.txt
       - name: The wrapper with the real mutmut (weak tests fail the threshold, strong tests pass)
@@ -494,7 +494,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
-      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Install the Python adapter's requirements (pinned, hashed, wheels only)
         run: uv pip install --system --require-hashes --no-build -r requirements-dev.txt
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
