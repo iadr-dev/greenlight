@@ -153,10 +153,29 @@ def plugin_files(plugin_root: Path) -> list[Path]:
     return [p for p in candidates if p.is_file()]
 
 
+MARKETPLACES = "known_marketplaces.json"
+CLOCK_FIELDS = ("lastUpdated",)         # Claude Code rewrites these on every refresh; they say nothing about what runs
+
+
+def watched_digest(path: Path) -> str:
+    """The digest of a watched file. Claude Code's own list of marketplaces (that file in its folder, no other of the same name) is digested without the time it last refreshed
+    each one, which Claude Code rewrites itself; a changed source, location or any other field still changes the digest,
+    and a file that is not the JSON object of objects it should be is digested as it is."""
+    if path.resolve() == (claudepaths.config_dir() / "plugins" / MARKETPLACES).resolve():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return lockfile.file_digest(path)
+        if isinstance(data, dict) and all(isinstance(entry, dict) for entry in data.values()):
+            kept = {name: {k: v for k, v in entry.items() if k not in CLOCK_FIELDS} for name, entry in data.items()}
+            return hashlib.sha256(json.dumps(kept, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return lockfile.file_digest(path)
+
+
 def snapshot(root: Path, plugin_root: Path | None) -> dict[str, str]:
     """Digest of every watched file: the plugin's by ``plugin:<path in the plugin>``, which stays the same across
     versions, the others by their absolute path."""
-    found = {p.resolve().as_posix(): lockfile.file_digest(p) for p in watched_files(root, None)}
+    found = {p.resolve().as_posix(): watched_digest(p) for p in watched_files(root, None)}
     if plugin_root is not None:
         found |= {PLUGIN_KEY + p.relative_to(plugin_root).as_posix(): lockfile.file_digest(p) for p in plugin_files(plugin_root)}
     return found
