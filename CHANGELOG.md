@@ -8,6 +8,9 @@ versions follow [SemVer](https://semver.org/).
 ### Fixed
 - The integrity check no longer reports `plugins/known_marketplaces.json` as changed when Claude Code only refreshed the time it last updated a marketplace; a changed source still is (D74).
 
+### Documentation
+- The known limits of 1.3.0 that were found after the release: the guard's false refusals (specified, not built yet), the two design files the deny rules leave out, the subfolder web-app hint, and the misleading "no state.json" message.
+
 ## [1.3.0] - 2026-12-10
 
 A minor release: a product and design stage you approve by looking, a technical design checked before code, and an implement stage that builds each task against it. Features started from a product spec keep the ids of its feature map. Existing projects keep working: features that started before this release keep their gates. The Flutter adapter now needs Flutter 3.47 or newer.
