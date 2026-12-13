@@ -358,6 +358,15 @@ bdd report FEAT-001 --out reports/FEAT-001.html   # a readable HTML report of th
   check that the line handles the risk, or that a task's quality run was made right after the task. The auditor checks
   those.
 - Expo and React Native screens have no adapter and stay unverified.
+- The guard can still refuse harmless work: a memory note under `~/.claude/projects/*/memory/`, a settings change
+  that only adds an environment variable, and some commands whose quoted text looks like a write. Nothing unsafe is let
+  through; the person types the work again or does it. The fix is specified and not built yet.
+- The recommended deny rules cover `state.json` and `lock.json` but not `design-stage.json` or `design.lock.json`; the
+  guard protects those two files, the deny rules do not.
+- A web app that lives in a subfolder gets the wrong "no adapter" hint from `bdd init --detect`. Name the adapter with
+  `bdd init --adapter`.
+- A gate that cannot find a file it reads reports "no state.json" whichever file is missing, so read the path in the
+  message before trusting the name.
 - Measured results from end-to-end runs, and what they do not show, are in the [CHANGELOG](CHANGELOG.md).
 
 ## Documentation
