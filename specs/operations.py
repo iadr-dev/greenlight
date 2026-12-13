@@ -97,6 +97,7 @@ LIB: dict[str, str] = {}
 # Files a scenario can create or look at, by logical name. Each is relative to the scenario's workspace.
 FILES: dict[str, str] = {
     "project config": ".bdd/config.toml",
+    "project settings": ".claude/settings.json",
     "newer project config": ".bdd/config.toml",
     "rules": ".bdd/features/FEAT-007-discounts/rules.md",
     "test design": ".bdd/features/FEAT-007-discounts/test-design.md",
