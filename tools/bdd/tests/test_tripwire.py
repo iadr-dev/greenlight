@@ -343,6 +343,28 @@ class PluginUpdateTest(TripwireCase):
         names = {Path(v["path"]).name for v in tripwire.check(self.root, self.old, "Bash")}
         self.assertEqual(names, {"installed_plugins.json", "known_marketplaces.json"})
 
+    def marketplaces(self, updated, repo="anthropics/plugins"):
+        entry = {"source": {"source": "github", "repo": repo}, "installLocation": "/x", "lastUpdated": updated}
+        self.write("user-claude/plugins/known_marketplaces.json", json.dumps({"official": entry}) + "\n")
+
+    def test_claude_code_refreshing_a_marketplace_is_not_a_change(self):
+        self.marketplaces("2026-12-13T12:18:37.782Z")
+        before = tripwire.snapshot(self.root, None)
+        self.marketplaces("2026-12-13T12:19:59.001Z")
+        self.assertEqual(tripwire.snapshot(self.root, None), before)
+
+    def test_a_marketplace_pointed_somewhere_else_is_still_a_change(self):
+        self.marketplaces("2026-12-13T12:18:37.782Z")
+        before = tripwire.snapshot(self.root, None)
+        self.marketplaces("2026-12-13T12:18:37.782Z", repo="evil/plugins")
+        self.assertNotEqual(tripwire.snapshot(self.root, None), before)
+
+    def test_a_marketplace_file_that_is_not_the_expected_shape_is_digested_as_it_is(self):
+        self.write("user-claude/plugins/known_marketplaces.json", '["lastUpdated"]\n')
+        before = tripwire.snapshot(self.root, None)
+        self.write("user-claude/plugins/known_marketplaces.json", '["lastUpdated", 1]\n')
+        self.assertNotEqual(tripwire.snapshot(self.root, None), before)
+
     def test_a_plugin_file_edited_in_place_is_a_violation_even_with_a_new_version(self):
         base = "user-claude/plugins/cache/greenlight/greenlight/1.2.1"
         self.write(f"{base}/tools/bdd/bddlib/guard.py", "x = 2\n")
