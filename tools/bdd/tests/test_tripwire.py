@@ -359,6 +359,13 @@ class PluginUpdateTest(TripwireCase):
         self.marketplaces("2026-12-13T12:18:37.782Z", repo="evil/plugins")
         self.assertNotEqual(tripwire.snapshot(self.root, None), before)
 
+    def test_a_file_of_the_same_name_elsewhere_gets_no_exemption(self):
+        other = self.root / "known_marketplaces.json"
+        other.write_text(json.dumps({"x": {"lastUpdated": "a"}}), encoding="utf-8")
+        before = tripwire.watched_digest(other)
+        other.write_text(json.dumps({"x": {"lastUpdated": "b"}}), encoding="utf-8")
+        self.assertNotEqual(tripwire.watched_digest(other), before)
+
     def test_a_marketplace_file_that_is_not_the_expected_shape_is_digested_as_it_is(self):
         self.write("user-claude/plugins/known_marketplaces.json", '["lastUpdated"]\n')
         before = tripwire.snapshot(self.root, None)

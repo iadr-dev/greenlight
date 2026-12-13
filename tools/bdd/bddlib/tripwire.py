@@ -158,10 +158,10 @@ CLOCK_FIELDS = ("lastUpdated",)         # Claude Code rewrites these on every re
 
 
 def watched_digest(path: Path) -> str:
-    """The digest of a watched file. Claude Code's list of marketplaces is digested without the time it last refreshed
+    """The digest of a watched file. Claude Code's own list of marketplaces (that file in its folder, no other of the same name) is digested without the time it last refreshed
     each one, which Claude Code rewrites itself; a changed source, location or any other field still changes the digest,
     and a file that is not the JSON object of objects it should be is digested as it is."""
-    if path.name == MARKETPLACES:
+    if path.resolve() == (claudepaths.config_dir() / "plugins" / MARKETPLACES).resolve():
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
